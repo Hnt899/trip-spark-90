@@ -100,6 +100,7 @@ const EventsSection = ({ surface = "brand" }: EventsSectionProps) => {
     return `bg-gradient-to-br ${event.color}`;
   };
 
+  // Десктоп конфиг
   const desktopVisibleCount = 3;
   const desktopCardWidthPercent = 100.1 / desktopVisibleCount;
 
@@ -235,9 +236,9 @@ const EventsSection = ({ surface = "brand" }: EventsSectionProps) => {
           <div className="overflow-hidden" ref={containerRef}>
             <div ref={trackRef} className="flex" style={{ transform: `translateX(-${(desktopCurrent - desktopStartAt) * slideWidthPx}px)`, transition: isAnimating ? "transform 500ms ease" : undefined }} onTransitionEnd={handleTransitionEnd}>
               {desktopTrackItems.map((event, index) => (
-                <div key={`${event.city}-${index}`} className="pr-6 flex-shrink-0" style={{ minWidth: `${desktopCardWidthPercent}%` }}>
-                  {/* ЖЕСТКО ЗАДАЕМ ВЫСОТУ И СКРУГЛЕНИЯ */}
-                  <div className="group relative overflow-hidden rounded-2xl h-[600px] cursor-pointer transition-transform duration-300" onClick={() => handleEventClick(event)}>
+                <div key={`${event.city}-${index}`} className="pr-6 flex-shrink-0" style={{ width: `${desktopCardWidthPercent}%`, minWidth: `${desktopCardWidthPercent}%`, maxWidth: `${desktopCardWidthPercent}%` }}>
+                  {/* ЖЕСТКО ЗАДАЕМ ШИРИНУ И ВЫСОТУ, ЗАПРЕЩАЕМ РАСШИРЯТЬСЯ (flex-shrink-0, overflow-hidden) */}
+                  <div className="group relative overflow-hidden rounded-2xl h-[600px] cursor-pointer transition-transform duration-300 w-full" onClick={() => handleEventClick(event)}>
                     
                     {/* Слой с картинкой/фоном */}
                     <div className={cn("absolute inset-0", eventBgClass(event))} style={eventBgStyle(event)}>
@@ -273,7 +274,6 @@ const EventsSection = ({ surface = "brand" }: EventsSectionProps) => {
             <div ref={mobileTrackRef} className="flex transition-transform duration-500 ease-in-out" style={{ transform: `translateX(-${mobileCurrent * 100}%)` }}>
               {events.map((event, index) => (
                 <div key={`${event.city}-${index}`} onClick={() => handleEventClick(event)} className={cn("flex-shrink-0 w-full", "group relative rounded-3xl overflow-hidden", "bg-card border-2 border-transparent", "transition-all duration-500 ease-out", "cursor-pointer", sectionCardLiftClass(surface))}>
-                  {/* Для мобилки задаем фиксированную высоту блока с картинкой */}
                   <div className="relative h-80 overflow-hidden">
                     <div className={cn("absolute inset-0", eventBgClass(event))} style={eventBgStyle(event)}>
                       <div className="absolute inset-0 bg-black/30"></div>
