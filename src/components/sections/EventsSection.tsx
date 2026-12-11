@@ -80,12 +80,13 @@ const EventsSection = ({ surface = "brand" }: EventsSectionProps) => {
     }
   };
 
+  // Фон карточки: картинка всегда обрезается под размер контейнера (cover)
   const eventBgStyle = (event: EventCard) => {
     const img = typeof event.image === "string" ? event.image.trim() : "";
     if (img) {
       return {
         backgroundImage: `url(${mediaOrFallback(img, img)})`,
-        backgroundSize: "cover", // Картинка заполняет контейнер и обрезается
+        backgroundSize: "cover",
         backgroundPosition: "center",
         backgroundRepeat: "no-repeat",
       };
@@ -235,12 +236,15 @@ const EventsSection = ({ surface = "brand" }: EventsSectionProps) => {
             <div ref={trackRef} className="flex" style={{ transform: `translateX(-${(desktopCurrent - desktopStartAt) * slideWidthPx}px)`, transition: isAnimating ? "transform 500ms ease" : undefined }} onTransitionEnd={handleTransitionEnd}>
               {desktopTrackItems.map((event, index) => (
                 <div key={`${event.city}-${index}`} className="pr-6 flex-shrink-0" style={{ minWidth: `${desktopCardWidthPercent}%` }}>
-                  {/* Карточка: жестко фиксируем пропорции и обрезаем всё лишнее */}
-                  <div className="group relative overflow-hidden rounded-2xl aspect-[3/4] cursor-pointer transition-transform duration-300 h-full" onClick={() => handleEventClick(event)}>
+                  {/* ЖЕСТКО ЗАДАЕМ ВЫСОТУ И СКРУГЛЕНИЯ */}
+                  <div className="group relative overflow-hidden rounded-2xl h-[600px] cursor-pointer transition-transform duration-300" onClick={() => handleEventClick(event)}>
+                    
+                    {/* Слой с картинкой/фоном */}
                     <div className={cn("absolute inset-0", eventBgClass(event))} style={eventBgStyle(event)}>
                       <div className="absolute inset-0 bg-black/20"></div>
                     </div>
 
+                    {/* Текстовый слой поверх картинки */}
                     <div className="relative h-full p-6 flex flex-col justify-between text-white z-10" style={cmsColorStyle(event.textColor)}>
                       <div className="flex justify-between items-start">
                         <h3 className="text-3xl font-bold">{event.city}</h3>
@@ -269,7 +273,8 @@ const EventsSection = ({ surface = "brand" }: EventsSectionProps) => {
             <div ref={mobileTrackRef} className="flex transition-transform duration-500 ease-in-out" style={{ transform: `translateX(-${mobileCurrent * 100}%)` }}>
               {events.map((event, index) => (
                 <div key={`${event.city}-${index}`} onClick={() => handleEventClick(event)} className={cn("flex-shrink-0 w-full", "group relative rounded-3xl overflow-hidden", "bg-card border-2 border-transparent", "transition-all duration-500 ease-out", "cursor-pointer", sectionCardLiftClass(surface))}>
-                  <div className="relative h-64 overflow-hidden">
+                  {/* Для мобилки задаем фиксированную высоту блока с картинкой */}
+                  <div className="relative h-80 overflow-hidden">
                     <div className={cn("absolute inset-0", eventBgClass(event))} style={eventBgStyle(event)}>
                       <div className="absolute inset-0 bg-black/30"></div>
                     </div>
