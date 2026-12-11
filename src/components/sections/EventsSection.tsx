@@ -162,7 +162,14 @@ const EventsSection = ({ surface = "brand" }: EventsSectionProps) => {
 
   const eventBgStyle = (event: EventCard) => {
     const img = typeof event.image === "string" ? event.image.trim() : "";
-    if (img) return cmsBgStyle(undefined, mediaOrFallback(img, img));
+    if (img) {
+      return {
+        backgroundImage: `url(${mediaOrFallback(img, img)})`,
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        backgroundRepeat: "no-repeat",
+      };
+    }
     if (event.bgColor?.trim()) return { background: event.bgColor.trim() };
     return undefined;
   };

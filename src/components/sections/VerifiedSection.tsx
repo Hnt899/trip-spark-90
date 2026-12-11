@@ -236,7 +236,7 @@ const VerifiedSection = ({ surface = "brand", omitOuterChrome = false }: Verifie
                   >
                     {badgeLeft}
                   </span>
-                  <span className="text-base md:text-lg font-bold heading-gradient">
+                  <span className="text-base md:text-lg font-bold bg-clip-text text-transparent bg-gradient-to-r from-[#0B5FC0] to-[#0FABD3]">
                     {badgeRight}
                   </span>
                 </div>
@@ -276,7 +276,7 @@ const VerifiedSection = ({ surface = "brand", omitOuterChrome = false }: Verifie
                 <Button
                   onClick={() => navigate(ctaHref)}
                   size="lg"
-                  className="bg-gradient-to-r from-primary via-purple-600 to-primary hover:from-primary/90 hover:via-purple-600/90 hover:to-primary/90 text-white px-8 md:px-12 py-6 md:py-8 text-base md:text-lg font-semibold rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300"
+                  className="bg-gradient-to-r from-[#0B5FC0] to-[#0FABD3] hover:from-[#0B5FC0]/90 hover:to-[#0FABD3]/90 text-white px-8 md:px-12 py-6 md:py-8 text-base md:text-lg font-semibold rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300"
                 >
                   {ctaLabel}
                 </Button>
@@ -305,4 +305,3 @@ const VerifiedSection = ({ surface = "brand", omitOuterChrome = false }: Verifie
 };
 
 export default VerifiedSection;
-

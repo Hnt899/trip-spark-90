@@ -454,6 +454,19 @@ export default function AdminFooter() {
                     )}
                   </div>
                 </div>
+                {/* ЧЕКБОКС ДЛЯ СКРЫТИЯ */}
+                <div className="flex items-center gap-2 pt-2">
+                  <input
+                    type="checkbox"
+                    id={`hide-doc-${i}`}
+                    checked={d.isHidden || false}
+                    onChange={(e) => setDocument(i, { isHidden: e.target.checked })}
+                    className="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary"
+                  />
+                  <Label htmlFor={`hide-doc-${i}`} className="cursor-pointer">
+                    Скрыть с сайта
+                  </Label>
+                </div>
               </div>
             );
           })}
