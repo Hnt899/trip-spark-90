@@ -423,7 +423,7 @@ const SupportSection = ({ surface = "brand" }: SupportSectionProps) => {
               <Button
                 size="lg"
                 onClick={() => setIsChatOpen(true)}
-                className="w-full rounded-xl font-semibold shadow-md hover:shadow-xl transition-all h-14 bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-600/90 text-white border-0"
+                className="w-full rounded-xl font-semibold shadow-md hover:shadow-xl transition-all h-14 bg-gradient-to-r from-[#0B5FC0] to-[#0FABD3] hover:from-primary/90 hover:to-purple-600/90 text-white border-0"
               >
                 <MessageCircle className="w-5 h-5 mr-3 flex-shrink-0" />
                 <span className="text-base">Написать в чат</span>
@@ -491,7 +491,7 @@ const SupportSection = ({ surface = "brand" }: SupportSectionProps) => {
       {/* Диалог с ботом */}
       <Dialog open={isChatOpen} onOpenChange={setIsChatOpen}>
         <DialogContent className="max-w-2xl h-[600px] flex flex-col p-0">
-          <DialogHeader className="px-6 py-4 border-b bg-gradient-to-r from-primary to-purple-600 text-white">
+          <DialogHeader className="px-6 py-4 border-b bg-gradient-to-r from-[#0B5FC0] to-[#0FABD3] text-white">
             <DialogTitle className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
                 <Bot className="w-6 h-6" />

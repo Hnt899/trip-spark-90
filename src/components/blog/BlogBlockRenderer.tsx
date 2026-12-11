@@ -353,7 +353,7 @@ export default function BlogBlockRenderer({
             const variantCls =
               block.variant === "secondary"
                 ? "bg-secondary text-secondary-foreground hover:bg-secondary/90"
-                : "bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-600/90 text-white";
+                : "bg-gradient-to-r from-[#0B5FC0] to-[#0FABD3] hover:from-primary/90 hover:to-purple-600/90 text-white";
             return (
               <div key={key} className="my-8 flex justify-center">
                 <a

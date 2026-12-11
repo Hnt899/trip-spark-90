@@ -136,12 +136,12 @@ const EventsSection = ({ surface = "brand" }: EventsSectionProps) => {
       ? f.items.map((item, i) => {
           const def = DEFAULT_EVENTS[i] ?? DEFAULT_EVENTS[0];
           return {
-            city: item.city || def.city,
+            city: item.city || "",
             age: item.age || def.age,
-            price: item.price || def.price,
-            artist: item.artist || def.artist,
-            date: item.date || def.date,
-            venue: item.venue || def.venue,
+            price: item.price || "",
+            artist: item.artist || "",
+            date: item.date || "",
+            venue: item.venue || "",
             color: item.color || def.color,
             bgColor: item.bgColor,
             image: item.image,
@@ -375,7 +375,7 @@ const EventsSection = ({ surface = "brand" }: EventsSectionProps) => {
                   style={{ minWidth: `${desktopCardWidthPercent}%` }}
                 >
                   <div 
-                    className="group relative overflow-hidden rounded-2xl aspect-[3/4] cursor-pointer transition-transform duration-300"
+                    className="group relative overflow-hidden rounded-2xl aspect-[3/4] h-full cursor-pointer transition-transform duration-300"
                     onClick={() => handleEventClick(event)}
                   >
                     <div
@@ -397,7 +397,7 @@ const EventsSection = ({ surface = "brand" }: EventsSectionProps) => {
                       <div className="space-y-2">
                         <p className="text-4xl font-bold">{event.price}</p>
                         <p className="text-xl font-semibold">{event.artist}</p>
-                        <p className="text-sm opacity-90">{event.date} • {event.venue}</p>
+                        <p className="text-sm opacity-90">{[event.date, event.venue].filter(Boolean).join(" • ")}</p>
                       </div>
                     </div>
                   </div>
@@ -439,7 +439,8 @@ const EventsSection = ({ surface = "brand" }: EventsSectionProps) => {
                   )}
                 >
                   {/* Изображение/градиент */}
-                  <div className="relative h-64 overflow-hidden">
+                  <div className="relative h-64 overflow-hidden"
+ style={{ backgroundSize: "cover", backgroundPosition: "center" }}>
                     <div
                       className={cn("absolute inset-0", eventBgClass(event))}
                       style={eventBgStyle(event)}
@@ -469,13 +470,13 @@ const EventsSection = ({ surface = "brand" }: EventsSectionProps) => {
 
                     {/* Дата и место */}
                     <p className="text-sm text-muted-foreground mb-4">
-                      {event.date} • {event.venue}
+                      {[event.date, event.venue].filter(Boolean).join(" • ")}
                     </p>
 
                     {/* Цена */}
                     <div className="flex items-baseline gap-3">
                       <span className="text-2xl font-extrabold text-foreground">
-                        {event.price} ₽
+                        {event.price && `${event.price} ₽`}
                       </span>
                     </div>
                   </div>

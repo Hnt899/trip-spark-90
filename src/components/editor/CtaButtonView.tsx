@@ -53,7 +53,7 @@ export function CtaButtonView({
 
   const variantClasses =
     variant === "primary"
-      ? "bg-gradient-to-r from-primary to-purple-600 text-white"
+      ? "bg-gradient-to-r from-[#0B5FC0] to-[#0FABD3] text-white"
       : "bg-secondary text-secondary-foreground";
 
   return (

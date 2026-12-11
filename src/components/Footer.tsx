@@ -35,7 +35,7 @@ const Footer = () => {
     (s) => s.url && s.url.trim().length > 0
   );
   const visibleDocuments = footer.documents.filter(
-    (d) => d.label && d.label.trim().length > 0
+    (d) => d.label && d.label.trim().length > 0 && !d.isHidden
   );
   const visibleImportant = footer.importantLinks.filter(
     (l) => l.label && l.url && l.url.trim().length > 0
@@ -67,7 +67,7 @@ const Footer = () => {
 
             <Button
               asChild
-              className="bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-600/90 text-white font-semibold shadow-lg hover:shadow-xl transition-all duration-300"
+              className="bg-gradient-to-r from-[#0B5FC0] to-[#0FABD3] hover:from-primary/90 hover:to-purple-600/90 text-white font-semibold shadow-lg hover:shadow-xl transition-all duration-300"
             >
               <a
                 href="https://travelhelp.care/login"

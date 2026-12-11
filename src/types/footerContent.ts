@@ -17,6 +17,7 @@ export type SocialLink = {
 };
 
 export type FooterDocumentLink = {
+  isHidden?: boolean;
   label: string;
   fileUrl: string;
 };

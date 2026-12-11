@@ -555,7 +555,7 @@ const RoutesSection = ({ surface = "brand" }: RoutesSectionProps) => {
                 {selectedTransport && (
                   <div className="mt-4 shrink-0 lg:mt-auto lg:pt-4">
                     <Button
-                      className="w-full rounded-full"
+                      className="w-full rounded-full bg-gradient-to-r from-[#0B5FC0] to-[#0FABD3] hover:from-primary/90 hover:to-purple-600/90 text-white font-semibold shadow-lg transition-all duration-300"
                       onClick={() =>
                         openRoute(
                           { from: calcFrom, to: calcTo, minPrice: 0, isPopular: false },

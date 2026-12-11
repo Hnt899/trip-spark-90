@@ -20,8 +20,7 @@ services:
       dockerfile: Dockerfile.app
     restart: unless-stopped
     ports:
-      - "4000:4000"  # ← ЭТО ДОБАВЛЯЕМ
-    # Все переменные из .env.vps (JWT_SECRET, HF_*, RZD_*, SMTP_* и т.д.)
+      - "4000:4000"
     env_file:
       - .env.vps
     environment:
@@ -41,21 +40,13 @@ services:
       context: .
       dockerfile: Dockerfile.web
     restart: unless-stopped
-    # Nginx резолвит upstream "app" на старте: сначала поднимаем app
     depends_on:
       - app
     ports:
       - "80:80"
       - "443:443"
     volumes:
-      # Сертификат ts-trip.ru (SAN: ts-trip.ru, www.ts-trip.ru)
-      - /etc/letsencrypt/live/ts-trip.ru:/etc/letsencrypt/live/ts-trip.ru:ro
-      - /etc/letsencrypt/archive/ts-trip.ru:/etc/letsencrypt/archive/ts-trip.ru:ro
-      # Единый сертификат на остальные домены (SAN: ts-trip.com, www, ts-travel.by, www, ts-travel.online, www)
-      - /etc/letsencrypt/live/ts-trip.com-0001:/etc/letsencrypt/live/ts-trip.com-0001:ro
-      - /etc/letsencrypt/archive:/etc/letsencrypt/archive:ro
-      - /etc/letsencrypt/live/trainandbus.ts-trip.ru:/etc/letsencrypt/live/trainandbus.ts-trip.ru:ro
-      - /etc/letsencrypt/live/taxi.ts-trip.ru:/etc/letsencrypt/live/taxi.ts-trip.ru:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
 
 volumes:
   postgres_data:

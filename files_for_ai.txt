@@ -1,0 +1,2162 @@
+=== src/types/footerContent.ts ===
+﻿/**
+ * Соцсети — универсальные. Админ сам задаёт название, URL и иконки.
+ */
+export type SocialLink = {
+  /** Уникальный id (uuid или slug). Нужен для key в списках и для обновления. */
+  id: string;
+  /** Отображаемое название (Telegram, VK, YouTube, Rutube, Одноклассники и т.д.) */
+  label: string;
+  /** URL профиля */
+  url: string;
+  /** URL маленькой иконки (подвал). Если пусто — fallback на первую букву label */
+  iconSmall?: string;
+  /** URL большой иконки (блог). Если пусто — используется iconSmall */
+  iconLarge?: string;
+  /** Цвет фона (Tailwind class или hex). Используется как fallback, если нет иконки. */
+  bgColor?: string;
+};
+
+export type FooterDocumentLink = {
+  label: string;
+  fileUrl: string;
+};
+
+export type ImportantLink = {
+  label: string;
+  url: string;
+};
+
+export type FooterFields = {
+  email: string;
+  socials: SocialLink[];
+  documents: FooterDocumentLink[];
+  copyright: string;
+  freeText: string;
+  importantLinks: ImportantLink[];
+};
+=== src/content/footer.defaults.ts ===
+import type { FooterFields, SocialLink } from "@/types/footerContent";
+
+const defaultSocials: SocialLink[] = [
+  {
+    id: "telegram",
+    label: "Telegram",
+    url: "https://t.me/ts_trip_ru",
+    bgColor: "bg-[#229ED9]",
+  },
+  {
+    id: "vk",
+    label: "VK",
+    url: "https://vk.ru/tstrip",
+    bgColor: "bg-[#0077FF]",
+  },
+  {
+    id: "instagram",
+    label: "Instagram",
+    url: "https://www.instagram.com/tstripru",
+    bgColor: "bg-gradient-to-br from-[#f9ce34] via-[#ee2a7b] to-[#6228d7]",
+  },
+  {
+    id: "dzen",
+    label: "Дзен",
+    url: "https://dzen.ru/tstrip",
+    bgColor: "bg-black",
+  },
+];
+
+export const footerDefaults: FooterFields = {
+  email: "info@ts-trip.ru",
+  socials: defaultSocials,
+  documents: [
+    { label: "Политика конфиденциальности", fileUrl: "/p/privacy" },
+    { label: "Условия использования", fileUrl: "/p/terms" },
+    { label: "Оферта", fileUrl: "/p/offer" },
+  ],
+  copyright: "© 2025 TudaSuda. Все права защищены.",
+  freeText: "",
+  importantLinks: [
+    {
+      label: "Часто задаваемые вопросы",
+      url: "/p/frequently-asked-questions",
+    },
+    {
+      label: "Политика конфиденциальности",
+      url: "/p/privacy",
+    },
+    {
+      label: "Условия использования",
+      url: "/p/terms",
+    },
+  ],
+};
+
+export function mergeFooter(
+  defaults: FooterFields,
+  override: Partial<FooterFields> | null | undefined
+): FooterFields {
+  if (!override) return defaults;
+
+  const socials =
+    Array.isArray(override.socials) && override.socials.length > 0
+      ? override.socials
+      : defaults.socials;
+
+  const documents =
+    Array.isArray(override.documents) && override.documents.length > 0
+      ? override.documents
+      : defaults.documents;
+
+  const importantLinks =
+    Array.isArray(override.importantLinks) && override.importantLinks.length > 0
+      ? override.importantLinks
+      : defaults.importantLinks;
+
+  return {
+    email:
+      typeof override.email === "string" && override.email.trim() !== ""
+        ? override.email.trim()
+        : defaults.email,
+    socials,
+    documents,
+    importantLinks,
+    copyright:
+      typeof override.copyright === "string" && override.copyright.trim() !== ""
+        ? override.copyright.trim()
+        : defaults.copyright,
+    freeText:
+      typeof override.freeText === "string"
+        ? override.freeText
+        : defaults.freeText,
+  };
+}
+
+=== src/components/Footer.tsx ===
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import logoImage from "@/assets/images/logo/logo_full_4.png";
+import { Mail } from "lucide-react";
+import { useFooterContent } from "@/hooks/useFooterContent";
+import type { SocialLink } from "@/types/footerContent";
+
+function SocialFallback({ label, bgColor }: { label: string; bgColor?: string }) {
+  const letter = (label || "?").trim().charAt(0).toUpperCase();
+  return (
+    <div
+      className={`w-full h-full flex items-center justify-center text-white font-bold text-sm ${bgColor || "bg-primary"}`}
+    >
+      {letter}
+    </div>
+  );
+}
+
+const Footer = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const footer = useFooterContent();
+
+  const handleLogoClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    if (location.pathname === "/") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      navigate("/");
+      setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 100);
+    }
+  };
+
+  const visibleSocials: SocialLink[] = footer.socials.filter(
+    (s) => s.url && s.url.trim().length > 0
+  );
+  const visibleDocuments = footer.documents.filter(
+    (d) => d.label && d.label.trim().length > 0
+  );
+  const visibleImportant = footer.importantLinks.filter(
+    (l) => l.label && l.url && l.url.trim().length > 0
+  );
+
+  return (
+    <footer className="bg-[#0B0F26] text-white relative overflow-hidden">
+      <div className="absolute top-0 left-0 w-96 h-96 bg-primary/5 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2"></div>
+      <div className="absolute bottom-0 right-0 w-96 h-96 bg-purple-500/5 rounded-full blur-3xl translate-x-1/2 translate-y-1/2"></div>
+
+      <div className="container relative z-10 py-16 md:py-20">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-12">
+          <div className="lg:col-span-1 space-y-6">
+            <Link
+              to="/"
+              onClick={handleLogoClick}
+              className="inline-block relative hover:opacity-90 transition-opacity"
+            >
+              <img
+                src={logoImage}
+                alt="TudaSuda"
+                className="h-20 md:h-24 w-auto object-contain relative z-10"
+              />
+            </Link>
+            <p className="text-muted-foreground text-sm leading-relaxed max-w-xs">
+              Сервис для поиска и бронирования билетов на поезда, самолёты и
+              автобусы по всей России.
+            </p>
+
+            <Button
+              asChild
+              className="bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-600/90 text-white font-semibold shadow-lg hover:shadow-xl transition-all duration-300"
+            >
+              <a
+                href="https://travelhelp.care/login"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Нужна помощь с заказом?
+              </a>
+            </Button>
+
+            <p className="text-xs text-muted-foreground/70">
+              Только для ж/д и автобусов
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            <h3 className="text-lg font-bold text-white mb-6">Навигация</h3>
+            <nav className="flex flex-col gap-4">
+              <Link to="/" className="text-muted-foreground hover:text-white transition-colors duration-200 text-sm">
+                Главная
+              </Link>
+              <Link to="/routes" className="text-muted-foreground hover:text-white transition-colors duration-200 text-sm">
+                Маршруты
+              </Link>
+              <Link to="/reference" className="text-muted-foreground hover:text-white transition-colors duration-200 text-sm">
+                Справочная
+              </Link>
+              <Link to="/blog" className="text-muted-foreground hover:text-white transition-colors duration-200 text-sm">
+                Блог
+              </Link>
+              <Link to="/guide" className="text-muted-foreground hover:text-white transition-colors duration-200 text-sm">
+                Путеводитель
+              </Link>
+            </nav>
+          </div>
+
+          <div className="space-y-4">
+            <h3 className="text-lg font-bold text-white mb-6">Поддержка</h3>
+            {footer.email && (
+              <div className="flex flex-col gap-4 mb-6">
+                <a
+                  href={`mailto:${footer.email}`}
+                  className="flex items-center gap-3 text-muted-foreground hover:text-white transition-colors duration-200 text-sm group"
+                >
+                  <Mail className="w-4 h-4 group-hover:text-primary transition-colors" />
+                  <span>{footer.email}</span>
+                </a>
+              </div>
+            )}
+
+            {visibleSocials.length > 0 && (
+              <>
+                <h3 className="text-lg font-bold text-white mb-4">Мы в соцсетях</h3>
+                <div className="flex flex-wrap gap-3">
+                  {visibleSocials.map((s) => {
+                    const iconUrl = s.iconSmall || s.iconLarge;
+                    return (
+                      <a
+                        key={s.id}
+                        href={s.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-center w-10 h-10 rounded-full overflow-hidden transition-all hover:brightness-110"
+                        aria-label={s.label}
+                        title={s.label}
+                      >
+                        {iconUrl ? (
+                          <img
+                            src={iconUrl}
+                            alt={s.label}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <SocialFallback label={s.label} bgColor={s.bgColor} />
+                        )}
+                      </a>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </div>
+
+          <div className="space-y-4">
+            <h3 className="text-lg font-bold text-white mb-6">ВАЖНЫЕ ВОПРОСЫ</h3>
+            <div className="flex flex-col gap-3">
+              {visibleImportant.map((l, i) => {
+                const isInternal = l.url.startsWith("/");
+                if (isInternal) {
+                  return (
+                    <Link
+                      key={i}
+                      to={l.url}
+                      className="text-muted-foreground hover:text-white transition-colors duration-200 text-sm"
+                    >
+                      {l.label}
+                    </Link>
+                  );
+                }
+                return (
+                  <a
+                    key={i}
+                    href={l.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-muted-foreground hover:text-white transition-colors duration-200 text-sm"
+                  >
+                    {l.label}
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        <div className="border-t border-white/10 my-12"></div>
+
+        <div className="flex flex-col gap-6">
+          {footer.freeText && footer.freeText.trim() !== "" && (
+            <div className="text-muted-foreground text-sm whitespace-pre-wrap leading-relaxed">
+              {footer.freeText}
+            </div>
+          )}
+
+          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+            <div className="text-muted-foreground text-sm">{footer.copyright}</div>
+            <div className="flex flex-wrap gap-6 text-sm">
+              {visibleDocuments.map((d, i) => {
+                const isInternal = d.fileUrl && d.fileUrl.startsWith("/");
+                if (isInternal) {
+                  return (
+                    <Link
+                      key={i}
+                      to={d.fileUrl!}
+                      className="text-muted-foreground hover:text-white transition-colors duration-200"
+                    >
+                      {d.label}
+                    </Link>
+                  );
+                }
+                return (
+                  <a
+                    key={i}
+                    href={d.fileUrl || "#"}
+                    target={d.fileUrl ? "_blank" : undefined}
+                    rel={d.fileUrl ? "noopener noreferrer" : undefined}
+                    className={
+                      "transition-colors duration-200 " +
+                      (d.fileUrl
+                        ? "text-muted-foreground hover:text-white"
+                        : "text-muted-foreground/60 cursor-not-allowed")
+                    }
+                    onClick={(e) => {
+                      if (!d.fileUrl) e.preventDefault();
+                    }}
+                  >
+                    {d.label}
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+};
+
+export default Footer;
+
+=== src/pages/admin/AdminFooter.tsx ===
+import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useNavigate } from "react-router-dom";
+import { apiFetch } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Loader2, Save, Upload, Plus, Trash2, Pencil } from "lucide-react";
+import { footerDefaults, mergeFooter } from "@/content/footer.defaults";
+import type {
+  FooterFields,
+  SocialLink,
+  FooterDocumentLink,
+  ImportantLink,
+} from "@/types/footerContent";
+import { uploadImages } from "@/lib/uploadImages";
+
+function newId(): string {
+  return "s_" + Math.random().toString(36).slice(2, 10);
+}
+
+type StaticPageRow = {
+  id: string;
+  slug: string;
+  title: string;
+  status: string;
+  updated_at: string;
+};
+
+export default function AdminFooter() {
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const [draft, setDraft] = useState<FooterFields>(footerDefaults);
+
+  const q = useQuery({
+    queryKey: ["site-settings", "footer", "admin"],
+    queryFn: async () => {
+      try {
+        return await apiFetch<Partial<FooterFields>>("/api/settings/footer");
+      } catch {
+        return {};
+      }
+    },
+  });
+
+  const pagesQ = useQuery({
+    queryKey: ["admin-pages-list"],
+    queryFn: () => apiFetch<StaticPageRow[]>("/api/admin/pages-list"),
+    staleTime: 60_000,
+  });
+
+  useEffect(() => {
+    if (q.data) setDraft(mergeFooter(footerDefaults, q.data));
+  }, [q.data]);
+
+  const saveMut = useMutation({
+    mutationFn: (data: FooterFields) =>
+      apiFetch<FooterFields>("/api/admin/settings/footer", {
+        method: "PUT",
+        body: JSON.stringify(data),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["site-settings", "footer"] });
+      alert("Сохранено");
+    },
+    onError: (e: Error) => alert("Ошибка: " + e.message),
+  });
+
+  const updateSocial = (id: string, patch: Partial<SocialLink>) =>
+    setDraft((d) => ({
+      ...d,
+      socials: d.socials.map((s) => (s.id === id ? { ...s, ...patch } : s)),
+    }));
+
+  const addSocial = () =>
+    setDraft((d) => ({
+      ...d,
+      socials: [
+        ...d.socials,
+        {
+          id: newId(),
+          label: "Новая соцсеть",
+          url: "",
+          bgColor: "bg-primary",
+        },
+      ],
+    }));
+
+  const removeSocial = (id: string) =>
+    setDraft((d) => ({
+      ...d,
+      socials: d.socials.filter((s) => s.id !== id),
+    }));
+
+  const setDocument = (index: number, patch: Partial<FooterDocumentLink>) =>
+    setDraft((d) => ({
+      ...d,
+      documents: d.documents.map((doc, i) =>
+        i === index ? { ...doc, ...patch } : doc
+      ),
+    }));
+
+  const setImportant = (index: number, patch: Partial<ImportantLink>) =>
+    setDraft((d) => ({
+      ...d,
+      importantLinks: d.importantLinks.map((l, i) =>
+        i === index ? { ...l, ...patch } : l
+      ),
+    }));
+
+  const addImportant = () =>
+    setDraft((d) => ({
+      ...d,
+      importantLinks: [...d.importantLinks, { label: "Новая ссылка", url: "" }],
+    }));
+
+  const removeImportant = (index: number) =>
+    setDraft((d) => ({
+      ...d,
+      importantLinks: d.importantLinks.filter((_, i) => i !== index),
+    }));
+
+  // ВАЖНО: Принудительно логируем в консоль, чтобы понять, что происходит
+  const handleUploadImage = async (
+    file: File,
+    socialId: string,
+    field: "iconSmall" | "iconLarge"
+  ) => {
+    try {
+      console.log(`Начинаем загрузку для соцсети: ${socialId}, поле: ${field}`);
+      const urls = await uploadImages([file]);
+      console.log("Ответ от сервера (URL):", urls);
+      
+      if (urls[0]) {
+        updateSocial(socialId, { [field]: urls[0] });
+        console.log(`Обновили ${field} у ${socialId} на ${urls[0]}`);
+      }
+    } catch (e) {
+      alert(e instanceof Error ? e.message : "Ошибка загрузки");
+    }
+  };
+
+  if (q.isLoading) {
+    return (
+      <div className="flex justify-center py-24">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  const pages = pagesQ.data || [];
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold tracking-tight">Подвал сайта</h1>
+        <Button variant="outline" asChild>
+          <Link to="/admin/dashboard">← В админку</Link>
+        </Button>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Основное</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-2">
+            <Label>Email поддержки</Label>
+            <Input
+              type="email"
+              value={draft.email}
+              onChange={(e) => setDraft({ ...draft, email: e.target.value })}
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label>Копирайт</Label>
+            <Input
+              value={draft.copyright}
+              onChange={(e) =>
+                setDraft({ ...draft, copyright: e.target.value })
+              }
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label>Свободный блок (данные ИП и т.п.)</Label>
+            <Textarea
+              value={draft.freeText}
+              onChange={(e) =>
+                setDraft({ ...draft, freeText: e.target.value })
+              }
+              rows={4}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle>Соцсети</CardTitle>
+            <CardDescription>
+              Название, ссылка, иконки. Можно добавлять любые соцсети.
+            </CardDescription>
+          </div>
+          <Button type="button" size="sm" onClick={addSocial}>
+            <Plus className="mr-1 h-4 w-4" />
+            Добавить соцсеть
+          </Button>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {draft.socials.map((s) => (
+            <div key={s.id} className="rounded-md border p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-semibold">{s.label || "Без названия"}</p>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => removeSocial(s.id)}
+                >
+                  <Trash2 className="h-4 w-4 text-destructive" />
+                </Button>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div className="grid gap-1">
+                  <Label className="text-xs">Название</Label>
+                  <Input
+                    value={s.label}
+                    onChange={(e) =>
+                      updateSocial(s.id, { label: e.target.value })
+                    }
+                  />
+                </div>
+                <div className="grid gap-1">
+                  <Label className="text-xs">URL профиля</Label>
+                  <Input
+                    value={s.url}
+                    onChange={(e) =>
+                      updateSocial(s.id, { url: e.target.value })
+                    }
+                  />
+                </div>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label className="text-xs">Маленькая иконка (подвал)</Label>
+                  <Input
+                    value={s.iconSmall || ""}
+                    onChange={(e) =>
+                      updateSocial(s.id, { iconSmall: e.target.value })
+                    }
+                  />
+                  {/* ДОБАВИЛИ PREVIEW ДЛЯ КАРТИНКИ */}
+                  {s.iconSmall && (
+                     <img src={s.iconSmall} alt="preview" className="h-8 w-8 object-contain border p-1 rounded" />
+                  )}
+                  <label className="inline-flex cursor-pointer items-center gap-1 text-xs text-primary">
+                    <Upload className="h-3 w-3" />
+                    Загрузить
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) handleUploadImage(f, s.id, "iconSmall");
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Большая иконка (блог)</Label>
+                  <Input
+                    value={s.iconLarge || ""}
+                    onChange={(e) =>
+                      updateSocial(s.id, { iconLarge: e.target.value })
+                    }
+                  />
+                  {s.iconLarge && (
+                     <img src={s.iconLarge} alt="preview" className="h-8 w-8 object-contain border p-1 rounded" />
+                  )}
+                  <label className="inline-flex cursor-pointer items-center gap-1 text-xs text-primary">
+                    <Upload className="h-3 w-3" />
+                    Загрузить
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) handleUploadImage(f, s.id, "iconLarge");
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+              <div className="grid gap-1">
+                <Label className="text-xs">Цвет фона (fallback)</Label>
+                <Input
+                  value={s.bgColor || ""}
+                  onChange={(e) =>
+                    updateSocial(s.id, { bgColor: e.target.value })
+                  }
+                />
+              </div>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle>Важные вопросы</CardTitle>
+            <CardDescription>
+              Выберите страницу — она откроется у пользователя при клике.
+            </CardDescription>
+          </div>
+          <Button type="button" size="sm" onClick={addImportant}>
+            <Plus className="mr-1 h-4 w-4" />
+            Добавить ссылку
+          </Button>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {draft.importantLinks.map((l, i) => {
+            const slug = l.url.startsWith("/p/")
+              ? l.url.replace("/p/", "")
+              : null;
+            return (
+              <div key={i} className="rounded-md border p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-muted-foreground">
+                    Ссылка {i + 1}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => removeImportant(i)}
+                  >
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                  </Button>
+                </div>
+                <div className="grid gap-2">
+                  <Label className="text-xs">Текст</Label>
+                  <Input
+                    value={l.label}
+                    onChange={(e) => setImportant(i, { label: e.target.value })}
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label className="text-xs">Страница</Label>
+                  <div className="flex gap-2">
+                    <Select
+                      value={l.url}
+                      onValueChange={(v) => setImportant(i, { url: v })}
+                    >
+                      <SelectTrigger className="flex-1">
+                        <SelectValue placeholder="Выберите страницу" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {pages.map((p) => (
+                          <SelectItem key={p.slug} value={`/p/${p.slug}`}>
+                            {p.title}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {slug && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => navigate(`/admin/static-pages/${slug}`)}
+                        title="Открыть редактор"
+                      >
+                        <Pencil className="h-4 w-4 mr-1" />
+                        Просмотреть
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Юридические документы</CardTitle>
+          <CardDescription>
+            Выберите страницу — она откроется у пользователя при клике.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {draft.documents.map((d, i) => {
+            const slug = d.fileUrl.startsWith("/p/")
+              ? d.fileUrl.replace("/p/", "")
+              : null;
+            return (
+              <div key={i} className="rounded-md border p-3 space-y-2">
+                <div className="grid gap-2">
+                  <Label>Название кнопки</Label>
+                  <Input
+                    value={d.label}
+                    onChange={(e) => setDocument(i, { label: e.target.value })}
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label>Страница</Label>
+                  <div className="flex gap-2">
+                    <Select
+                      value={d.fileUrl}
+                      onValueChange={(v) => setDocument(i, { fileUrl: v })}
+                    >
+                      <SelectTrigger className="flex-1">
+                        <SelectValue placeholder="Выберите страницу" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {pages.map((p) => (
+                          <SelectItem key={p.slug} value={`/p/${p.slug}`}>
+                            {p.title}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {slug && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => navigate(`/admin/static-pages/${slug}`)}
+                        title="Открыть редактор"
+                      >
+                        <Pencil className="h-4 w-4 mr-1" />
+                        Просмотреть
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </CardContent>
+      </Card>
+
+      <div className="flex justify-end">
+        <Button
+          onClick={() => saveMut.mutate(draft)}
+          disabled={saveMut.isPending}
+        >
+          {saveMut.isPending ? (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          ) : (
+            <Save className="mr-2 h-4 w-4" />
+          )}
+          Сохранить
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+=== src/components/sections/RoutesSection.tsx ===
+import { ArrowRight, Plane, Train, Hotel, Bus, X } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { cn } from "@/lib/utils";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { cities } from "@/data/cities";
+import { useState, useMemo } from "react";
+import type { SectionSurface } from "@/lib/sectionSurface";
+import {
+  sectionCardLiftClass,
+  sectionLeadClass,
+  sectionShellClass,
+} from "@/lib/sectionSurface";
+import { usePageSectionFields } from "@/contexts/PageCmsContext";
+import type { RoutesSectionFields } from "@/types/pageContent";
+import { CmsEditable } from "@/components/cms/CmsEditable";
+import { cmsColorStyle, cmsHeadingClass } from "@/lib/cmsStyle";
+
+interface PopularRoute {
+  from: string;
+  to: string;
+  minPrice: number;
+  isPopular: boolean;
+  duration?: string;
+  borderColor?: string;
+  textColor?: string;
+  priceColor?: string;
+  href?: string;
+}
+
+interface TransportOption {
+  type: "flight" | "train" | "bus";
+  duration: string;
+  price: number;
+  available: boolean;
+  details?: string;
+  badge?: string;
+}
+
+interface RouteData {
+  [key: string]: {
+    flight?: TransportOption;
+    train?: TransportOption;
+    bus?: TransportOption;
+  };
+}
+
+interface RoutesSectionProps {
+  surface?: SectionSurface;
+}
+
+const DEFAULT_POPULAR_ROUTES: PopularRoute[] = [
+  { from: "Москва", to: "Санкт-Петербург", minPrice: 2950, isPopular: true, duration: "3ч 55м" },
+  { from: "Москва", to: "Казань", minPrice: 1850, isPopular: true, duration: "11ч 30м" },
+  { from: "Москва", to: "Нижний Новгород", minPrice: 650, isPopular: false, duration: "3ч 40м" },
+  { from: "Санкт-Петербург", to: "Москва", minPrice: 2950, isPopular: true, duration: "3ч 55м" },
+  { from: "Казань", to: "Москва", minPrice: 1850, isPopular: false, duration: "11ч 30м" },
+  { from: "Тверь", to: "Москва", minPrice: 550, isPopular: false, duration: "1ч 40м" },
+  { from: "Москва", to: "Сочи", minPrice: 2500, isPopular: true, duration: "24ч" },
+];
+
+const RoutesSection = ({ surface = "brand" }: RoutesSectionProps) => {
+  const navigate = useNavigate();
+  const [calcFrom, setCalcFrom] = useState("Москва");
+  const [calcTo, setCalcTo] = useState("Сочи");
+  const [selectedTransport, setSelectedTransport] = useState<"flight" | "train" | "bus" | null>(null);
+  const f = usePageSectionFields<RoutesSectionFields>("routesSection");
+  const sectionTitle = f.title || "Популярные направления";
+  const sectionSubtitle = f.subtitle || "Самые востребованные маршруты с актуальными ценами";
+
+  const popularRoutes: PopularRoute[] =
+    Array.isArray(f.routes) && f.routes.length > 0
+      ? f.routes.map((r) => ({
+          from: r.from || "",
+          to: r.to || "",
+          minPrice: typeof r.minPrice === "number" ? r.minPrice : Number(r.minPrice) || 0,
+          isPopular: Boolean(r.isPopular),
+          duration: r.duration,
+          borderColor: r.borderColor,
+          textColor: r.textColor,
+          priceColor: r.priceColor,
+          href: r.href,
+        }))
+      : DEFAULT_POPULAR_ROUTES;
+
+  const routeData: RouteData = {
+    "Москва-Сочи": {
+      flight: { type: "flight", duration: "4,5ч", price: 4500, available: true, details: "2,5ч + 2ч до аэропорта = 4,5ч" },
+      train: { type: "train", duration: "24ч", price: 3000, available: true, badge: "сэкономите ночь в отеле" },
+      bus: { type: "bus", duration: "18ч", price: 2500, available: true },
+    },
+    "Москва-Санкт-Петербург": {
+      flight: { type: "flight", duration: "3,5ч", price: 3500, available: true, details: "1,5ч + 2ч до аэропорта = 3,5ч" },
+      train: { type: "train", duration: "3ч 55м", price: 2950, available: true },
+      bus: { type: "bus", duration: "8ч", price: 1800, available: false },
+    },
+    "Москва-Казань": {
+      flight: { type: "flight", duration: "4ч", price: 4200, available: true, details: "2ч + 2ч до аэропорта = 4ч" },
+      train: { type: "train", duration: "11ч 30м", price: 1850, available: true },
+      bus: { type: "bus", duration: "12ч", price: 1500, available: true },
+    },
+    "Москва-Нижний Новгород": {
+      flight: { type: "flight", duration: "3,5ч", price: 3800, available: false, details: "1,5ч + 2ч до аэропорта = 3,5ч" },
+      train: { type: "train", duration: "3ч 40м", price: 650, available: true },
+      bus: { type: "bus", duration: "6ч", price: 800, available: true },
+    },
+  };
+
+  const currentRouteData = useMemo(() => {
+    const routeKey = `${calcFrom}-${calcTo}`;
+    return routeData[routeKey] || {
+      flight: { type: "flight" as const, duration: "—", price: 0, available: false },
+      train: { type: "train" as const, duration: "—", price: 0, available: false },
+      bus: { type: "bus" as const, duration: "—", price: 0, available: false },
+    };
+  }, [calcFrom, calcTo]);
+
+  const handleRouteChange = () => {
+    setSelectedTransport(null);
+  };
+
+  /**
+   * Открывает маршрут:
+   *  - если задан `route.href` — идём по нему (внешний URL — в новой вкладке, внутренний — через SPA-навигацию);
+   *  - иначе — текущая логика: /train-search / /flight-search / /bus-search в зависимости от типа транспорта.
+   */
+  const openRoute = (route: PopularRoute, transportType?: "train" | "flight" | "bus") => {
+    const href = (route.href || "").trim();
+    if (href) {
+      if (href.startsWith("http://") || href.startsWith("https://")) {
+        window.open(href, "_blank", "noopener,noreferrer");
+      } else {
+        navigate(href);
+      }
+      return;
+    }
+
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const params = new URLSearchParams({
+      from: route.from,
+      to: route.to,
+      date: tomorrow.toISOString().split("T")[0],
+      passengers: "1",
+      ticketType: "all",
+    });
+
+    if (transportType === "flight") {
+      navigate(`/flight-search?${params.toString()}`);
+    } else if (transportType === "bus") {
+      navigate(`/bus-search?${params.toString()}`);
+    } else {
+      navigate(`/train-search?${params.toString()}`);
+    }
+  };
+
+  const formatPrice = (price: number) => {
+    return new Intl.NumberFormat("ru-RU").format(price);
+  };
+
+  return (
+    <CmsEditable sectionId="routesSection">
+      <section className={sectionShellClass(surface, "py-16 md:py-24")}>
+        {surface === "brand" && (
+          <div className="absolute inset-0 pointer-events-none hidden lg:block z-0">
+            <div
+              className="absolute rounded-full blur-3xl"
+              style={{
+                width: "400px",
+                height: "400px",
+                left: "-150px",
+                top: "calc(50% - 30px)",
+                transform: "translateY(-50%)",
+                background: "#F9B84F",
+                opacity: 0.3,
+              }}
+            />
+            <div
+              className="absolute rounded-full blur-3xl"
+              style={{
+                width: "400px",
+                height: "400px",
+                right: "-100px",
+                top: "calc(50% + 30px)",
+                transform: "translateY(-50%)",
+                background: "#F9B84F",
+                opacity: 0.3,
+              }}
+            />
+          </div>
+        )}
+        <div className="container relative z-10">
+          <div className="mb-12 text-center">
+            <h2
+              className={cmsHeadingClass(
+                f.titleColor,
+                "heading-gradient text-4xl md:text-5xl lg:text-6xl font-extrabold mb-4 leading-tight pb-2 tracking-tight"
+              )}
+              style={cmsColorStyle(f.titleColor)}
+            >
+              {sectionTitle}
+            </h2>
+            <p
+              className={cn("text-lg md:text-xl max-w-2xl mx-auto", sectionLeadClass(surface))}
+              style={cmsColorStyle(f.subtitleColor)}
+            >
+              {sectionSubtitle}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-6 lg:gap-8 lg:items-stretch">
+            <div className="w-full lg:h-full lg:min-h-0 lg:flex lg:flex-col">
+              <div className="flex flex-col gap-1 md:gap-3 lg:flex-1 lg:min-h-0">
+                {popularRoutes.map((route, index) => (
+                  <div key={index} className="relative lg:flex-1 lg:min-h-0 lg:flex lg:flex-col">
+                    <div
+                      onClick={() => openRoute(route)}
+                      className={cn(
+                        "relative rounded-lg p-3 md:p-5",
+                        "bg-card",
+                        "cursor-pointer",
+                        "lg:flex-1 lg:flex lg:flex-col lg:justify-center",
+                        sectionCardLiftClass(surface),
+                        route.isPopular && !route.borderColor
+                          ? "border-2 border-purple-600"
+                          : !route.isPopular && !route.borderColor
+                            ? "border border-border/60"
+                            : "border-2"
+                      )}
+                      style={route.borderColor ? { borderColor: route.borderColor } : undefined}
+                    >
+                      {/* Десктоп */}
+                      <div className="hidden md:grid md:grid-cols-[1fr_200px_1fr_auto] gap-4 items-center">
+                        <div className="min-w-0">
+                          <span
+                            className="text-base md:text-lg font-semibold text-foreground"
+                            style={cmsColorStyle(route.textColor)}
+                          >
+                            {route.from}
+                          </span>
+                        </div>
+
+                        <div className="flex flex-col items-center justify-center relative w-full">
+                          <div
+                            className="text-xs text-muted-foreground mb-1.5 whitespace-nowrap"
+                            style={cmsColorStyle(route.textColor)}
+                          >
+                            В пути: {route.duration || "—"}
+                          </div>
+                          <div className="w-full flex items-center gap-1.5">
+                            <div className="flex-1 h-0.5 bg-border"></div>
+                            <ArrowRight className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                            <div className="flex-1 h-0.5 bg-border"></div>
+                          </div>
+                        </div>
+
+                        <div className="min-w-0 text-right">
+                          <span
+                            className="text-base md:text-lg font-semibold text-foreground"
+                            style={cmsColorStyle(route.textColor)}
+                          >
+                            {route.to}
+                          </span>
+                        </div>
+
+                        {/* Цена — только если > 0 */}
+                        {Number(route.minPrice) > 0 && (
+                          <div className="text-right flex-shrink-0 min-w-[120px]">
+                            <div
+                              className="text-lg md:text-xl font-bold text-foreground"
+                              style={cmsColorStyle(route.priceColor || route.textColor)}
+                            >
+                              от {formatPrice(route.minPrice)} ₽
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Мобилка */}
+                      <div className="md:hidden flex flex-col gap-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 flex-1 min-w-0">
+                            <span
+                              className="text-sm font-semibold text-foreground truncate"
+                              style={cmsColorStyle(route.textColor)}
+                            >
+                              {route.from}
+                            </span>
+                            <ArrowRight className="w-3 h-3 text-muted-foreground flex-shrink-0" />
+                            <span
+                              className="text-sm font-semibold text-foreground truncate"
+                              style={cmsColorStyle(route.textColor)}
+                            >
+                              {route.to}
+                            </span>
+                          </div>
+                          <div
+                            className="text-xs text-muted-foreground whitespace-nowrap"
+                            style={cmsColorStyle(route.textColor)}
+                          >
+                            {route.duration || "—"}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <span>поезд</span>
+                          <span>•</span>
+                          <span>автобус</span>
+                          <span>•</span>
+                          <span>самолёт</span>
+                        </div>
+                        {Number(route.minPrice) > 0 && (
+                          <div className="flex justify-end">
+                            <div
+                              className="text-base font-bold text-foreground"
+                              style={cmsColorStyle(route.priceColor || route.textColor)}
+                            >
+                              от {formatPrice(route.minPrice)} ₽
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Правый калькулятор */}
+            <div
+              className={cn(
+                "lg:h-full lg:min-h-0 lg:flex lg:flex-col",
+                surface === "light" &&
+                  "max-lg:mt-8 max-lg:pt-8 max-lg:border-t-2 max-lg:border-primary/20 max-lg:rounded-t-2xl"
+              )}
+            >
+              <div
+                className={cn(
+                  "rounded-xl p-5 md:p-6 lg:flex-1 lg:flex lg:flex-col lg:min-h-0 lg:rounded-lg",
+                  surface === "light"
+                    ? cn(
+                        "border-2 border-primary/35",
+                        "bg-gradient-to-br from-[#eef1fc] via-white to-[#f5f2ff]",
+                        "shadow-[0_12px_40px_rgba(67,56,202,0.12)]",
+                        "ring-1 ring-inset ring-primary/[0.08]",
+                        "max-lg:shadow-[0_16px_52px_rgba(59,49,179,0.16)]"
+                      )
+                    : cn(
+                        "border-2 border-white/25 bg-white/10 backdrop-blur-md",
+                        "shadow-lg shadow-black/20"
+                      )
+                )}
+              >
+                <div className="mb-6 shrink-0">
+                  <p
+                    className={cn(
+                      "mb-2 text-xs font-semibold uppercase tracking-wide",
+                      surface === "light" ? "text-primary" : "text-white/80"
+                    )}
+                  >
+                    Сравнение транспорта
+                  </p>
+                  <h3
+                    className={cn(
+                      "text-xl font-bold mb-2",
+                      surface === "light" ? "heading-gradient" : "text-white"
+                    )}
+                  >
+                    Сравнить поезд и самолёт
+                  </h3>
+                  <p
+                    className={cn(
+                      "text-sm",
+                      surface === "light" ? "text-muted-foreground" : "text-white/75"
+                    )}
+                  >
+                    Покажем время в пути и реальную выгоду логистики
+                  </p>
+                </div>
+
+                <div className="space-y-4 mb-6 shrink-0">
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1.5 block">Откуда</label>
+                    <Select
+                      value={calcFrom}
+                      onValueChange={(value) => {
+                        setCalcFrom(value);
+                        handleRouteChange();
+                      }}
+                    >
+                      <SelectTrigger className="h-10">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {cities.map((city) => (
+                          <SelectItem key={`calc-from-${city}`} value={city}>
+                            {city}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1.5 block">Куда</label>
+                    <Select
+                      value={calcTo}
+                      onValueChange={(value) => {
+                        setCalcTo(value);
+                        handleRouteChange();
+                      }}
+                    >
+                      <SelectTrigger className="h-10">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {cities.filter(city => city !== calcFrom).map((city) => (
+                          <SelectItem key={`calc-to-${city}`} value={city}>
+                            {city}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="space-y-3 mb-6 min-h-0 lg:mb-0 lg:flex-1 lg:flex lg:flex-col">
+                  {currentRouteData.flight && (
+                    <div
+                      onClick={() => currentRouteData.flight?.available && setSelectedTransport("flight")}
+                      className={cn(
+                        "rounded-lg border p-4 cursor-pointer transition-all",
+                        currentRouteData.flight.available
+                          ? selectedTransport === "flight"
+                            ? "border-primary bg-primary/5 shadow-md"
+                            : "border-border bg-muted/30 hover:border-primary/50 hover:bg-primary/5"
+                          : "border-border/50 bg-muted/20 opacity-60 cursor-not-allowed"
+                      )}
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          <Plane className="w-4 h-4 text-primary" />
+                          <span className="text-sm font-semibold text-foreground">Самолёт</span>
+                        </div>
+                        {!currentRouteData.flight.available && (
+                          <span className="flex items-center gap-1 px-2 py-0.5 bg-red-100 text-red-800 rounded text-xs font-medium">
+                            <X className="w-3 h-3" />
+                            Распродано
+                          </span>
+                        )}
+                      </div>
+                      {currentRouteData.flight.available ? (
+                        <>
+                          <div className="text-xs text-muted-foreground mb-1">
+                            {currentRouteData.flight.details || (
+                              <span className="font-semibold text-foreground">{currentRouteData.flight.duration}</span>
+                            )}
+                          </div>
+                          <div className="text-sm font-bold text-foreground">
+                            от {formatPrice(currentRouteData.flight.price)} ₽
+                          </div>
+                        </>
+                      ) : (
+                        <div className="text-xs text-muted-foreground">Нет доступных рейсов</div>
+                      )}
+                    </div>
+                  )}
+
+                  {currentRouteData.train && (
+                    <div
+                      onClick={() => currentRouteData.train?.available && setSelectedTransport("train")}
+                      className={cn(
+                        "rounded-lg border p-4 cursor-pointer transition-all",
+                        currentRouteData.train.available
+                          ? selectedTransport === "train"
+                            ? "border-primary bg-primary/5 shadow-md"
+                            : "border-border bg-muted/30 hover:border-primary/50 hover:bg-primary/5"
+                          : "border-border/50 bg-muted/20 opacity-60 cursor-not-allowed"
+                      )}
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          <Train className="w-4 h-4 text-primary" />
+                          <span className="text-sm font-semibold text-foreground">Поезд</span>
+                        </div>
+                        {!currentRouteData.train.available && (
+                          <span className="flex items-center gap-1 px-2 py-0.5 bg-red-100 text-red-800 rounded text-xs font-medium">
+                            <X className="w-3 h-3" />
+                            Распродано
+                          </span>
+                        )}
+                      </div>
+                      {currentRouteData.train.available ? (
+                        <>
+                          <div className="text-xs text-muted-foreground mb-1">
+                            <span className="font-semibold text-foreground">{currentRouteData.train.duration}</span>
+                          </div>
+                          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                            <div className="text-sm font-bold text-foreground">
+                              от {formatPrice(currentRouteData.train.price)} ₽
+                            </div>
+                            {currentRouteData.train.badge && (
+                              <span className="flex items-center gap-1 px-2 py-0.5 bg-green-100 text-green-800 rounded text-xs font-medium w-fit">
+                                <Hotel className="w-3 h-3" />
+                                {currentRouteData.train.badge}
+                              </span>
+                            )}
+                          </div>
+                        </>
+                      ) : (
+                        <div className="text-xs text-muted-foreground">Нет доступных рейсов</div>
+                      )}
+                    </div>
+                  )}
+
+                  {currentRouteData.bus && (
+                    <div
+                      onClick={() => currentRouteData.bus?.available && setSelectedTransport("bus")}
+                      className={cn(
+                        "rounded-lg border p-4 cursor-pointer transition-all",
+                        currentRouteData.bus.available
+                          ? selectedTransport === "bus"
+                            ? "border-primary bg-primary/5 shadow-md"
+                            : "border-border bg-muted/30 hover:border-primary/50 hover:bg-primary/5"
+                          : "border-border/50 bg-muted/20 opacity-60 cursor-not-allowed"
+                      )}
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          <Bus className="w-4 h-4 text-primary" />
+                          <span className="text-sm font-semibold text-foreground">Автобус</span>
+                        </div>
+                        {!currentRouteData.bus.available && (
+                          <span className="flex items-center gap-1 px-2 py-0.5 bg-red-100 text-red-800 rounded text-xs font-medium">
+                            <X className="w-3 h-3" />
+                            Распродано
+                          </span>
+                        )}
+                      </div>
+                      {currentRouteData.bus.available ? (
+                        <>
+                          <div className="text-xs text-muted-foreground mb-1">
+                            <span className="font-semibold text-foreground">{currentRouteData.bus.duration}</span>
+                          </div>
+                          <div className="text-sm font-bold text-foreground">
+                            от {formatPrice(currentRouteData.bus.price)} ₽
+                          </div>
+                        </>
+                      ) : (
+                        <div className="text-xs text-muted-foreground">Нет доступных рейсов</div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {selectedTransport && (
+                  <div className="mt-4 shrink-0 lg:mt-auto lg:pt-4">
+                    <Button
+                      className="w-full rounded-full"
+                      onClick={() =>
+                        openRoute(
+                          { from: calcFrom, to: calcTo, minPrice: 0, isPopular: false },
+                          selectedTransport
+                        )
+                      }
+                    >
+                      Показать билеты
+                      <ArrowRight className="w-4 h-4 ml-2" />
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </CmsEditable>
+  );
+};
+
+export default RoutesSection;
+=== src/components/sections/InspirationSection.tsx ===
+import armenia from "@/assets/images/cities/armenia.jpg";
+import china from "@/assets/images/cities/china.jpg";
+import karelia from "@/assets/images/cities/karelia.jpg";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { cn } from "@/lib/utils";
+import type { SectionSurface } from "@/lib/sectionSurface";
+import {
+  sectionLeadClass,
+  sectionShellClass,
+} from "@/lib/sectionSurface";
+import { usePageSectionFields } from "@/contexts/PageCmsContext";
+import { mediaOrFallback } from "@/lib/pageContentMerge";
+import type { InspirationFields } from "@/types/pageContent";
+import { CmsEditable } from "@/components/cms/CmsEditable";
+import { cmsColorStyle, cmsHeadingClass } from "@/lib/cmsStyle";
+
+interface InspirationSectionProps {
+  surface?: SectionSurface;
+}
+
+const DEFAULT_DESTINATIONS = [
+  {
+    name: "Душевная Армения",
+    description: "Ереван, Севан и древние монастыри",
+    image: armenia,
+  },
+  {
+    name: "Отпуск в Китае",
+    description: "Что стоит знать перед первой поездкой",
+    image: china,
+  },
+  {
+    name: "Маршрут по Карелии",
+    description: "Главные места для знакомства с республикой",
+    image: karelia,
+  },
+  {
+    name: "Золотое кольцо России",
+    description: "Древние города и православные святыни",
+    image: armenia,
+  },
+  {
+    name: "Байкал зимой",
+    description: "Невероятная красота ледяного озера",
+    image: china,
+  },
+  {
+    name: "Камчатка",
+    description: "Вулканы, гейзеры и дикая природа",
+    image: karelia,
+  },
+  {
+    name: "Алтай",
+    description: "Горы, озёра и бескрайние степи",
+    image: armenia,
+  },
+  {
+    name: "Крым",
+    description: "Южное побережье и горные тропы",
+    image: china,
+  },
+  {
+    name: "Якутия",
+    description: "Полюс холода и северное сияние",
+    image: karelia,
+  },
+  {
+    name: "Кавказ",
+    description: "Эльбрус и горные аулы",
+    image: armenia,
+  },
+];
+
+type InspirationCard = {
+  name: string;
+  description: string;
+  image: string;
+  href?: string;
+  titleColor?: string;
+  descriptionColor?: string;
+};
+
+const InspirationSection = ({ surface = "brand" }: InspirationSectionProps) => {
+  const navigate = useNavigate();
+  const f = usePageSectionFields<InspirationFields>("inspiration");
+  const sectionTitle = f.title || "Вдохновение для следующей поездки";
+  const sectionSubtitle = f.subtitle || "Найдите идеи и направления";
+
+  const destinations: InspirationCard[] =
+    Array.isArray(f.items) && f.items.length > 0
+      ? f.items.map((item, i) => {
+          const def = DEFAULT_DESTINATIONS[i] ?? DEFAULT_DESTINATIONS[0];
+          return {
+            name: item.name || def.name,
+            description: item.description || def.description,
+            image: mediaOrFallback(item.image, def.image),
+            href: item.href,
+            titleColor: item.titleColor,
+            descriptionColor: item.descriptionColor,
+          };
+        })
+      : DEFAULT_DESTINATIONS;
+
+  const handleCardClick = (destination: InspirationCard) => {
+    if (!destination.href) return;
+    if (destination.href.startsWith("http")) {
+      window.open(destination.href, "_blank", "noopener,noreferrer");
+    } else {
+      navigate(destination.href);
+    }
+  };
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const scrollContentRef = useRef<HTMLDivElement>(null);
+  const [isPaused, setIsPaused] = useState(false);
+  const animationFrameRef = useRef<number | null>(null);
+  const lastTsRef = useRef<number | null>(null);
+  const resumeTimeoutRef = useRef<number | null>(null);
+  const scrollPositionRef = useRef(0);
+  const isJumpingRef = useRef(false);
+
+  // Скорость автоскролла в пикселях в секунду
+  const speedPxPerSec = 50;
+  
+  // Создаем тройной контент для бесшовного перехода: оригинал-копия-оригинал
+  // Это позволяет делать переход в середине, когда визуально контент идентичен
+  const duplicatedDestinations = [...destinations, ...destinations, ...destinations];
+
+  // Нативный обработчик wheel с passive: false для надежной блокировки скролла страницы
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const handleWheelNative = (e: WheelEvent) => {
+      const isScrolling = container.scrollWidth > container.clientWidth;
+      
+      if (isScrolling) {
+        // Блокируем скролл страницы
+        e.preventDefault();
+        e.stopPropagation();
+        
+        // Останавливаем автоскролл
+        setIsPaused(true);
+        if (resumeTimeoutRef.current) {
+          window.clearTimeout(resumeTimeoutRef.current);
+        }
+
+        // Получаем текущую позицию (может быть в любой из трех копий)
+        const singleContentWidth = container.scrollWidth / 3;
+        let currentScroll = container.scrollLeft;
+        
+        // Нормализуем позицию для обработки переходов
+        // Если мы в третьей копии, переключаемся на первую (как в автоскролле)
+        const transitionPoint = singleContentWidth * 2;
+        if (currentScroll >= transitionPoint) {
+          currentScroll = currentScroll - singleContentWidth;
+          container.scrollLeft = currentScroll;
+        }
+        
+        // Плавная горизонтальная прокрутка колесиком
+        const scrollDelta = e.deltaY * 1;
+        const targetScroll = currentScroll + scrollDelta;
+        
+        // Используем объект для хранения изменяемых значений
+        const animState = {
+          startScroll: currentScroll,
+          targetScroll: targetScroll,
+          startTime: null as number | null,
+        };
+        
+        const duration = 100;
+        
+        const animate = (currentTime: number) => {
+          if (animState.startTime === null) animState.startTime = currentTime;
+          const elapsed = currentTime - animState.startTime;
+          const progress = Math.min(elapsed / duration, 1);
+          
+          // Easing функция для плавности
+          const ease = 1 - Math.pow(1 - progress, 3);
+          
+          // Вычисляем новую позицию скролла
+          const distance = animState.targetScroll - animState.startScroll;
+          const newScroll = animState.startScroll + distance * ease;
+          
+          // Проверяем переходы через границы (точно так же, как в автоскролле)
+          // Если дошли до конца второй копии, мгновенно переключаемся на первую
+          // Визуально контент идентичен, поэтому переход незаметен
+          if (newScroll >= transitionPoint) {
+            // Мгновенно переключаемся на эквивалентную позицию в первой копии
+            const adjustedScroll = newScroll - singleContentWidth;
+            container.scrollLeft = adjustedScroll;
+            scrollPositionRef.current = adjustedScroll;
+            // Обновляем startScroll, чтобы анимация продолжалась от новой позиции
+            animState.startScroll = adjustedScroll;
+          } else if (newScroll < 0) {
+            // Скроллим назад за начало первой копии -> переключаемся на конец второй
+            const adjustedScroll = newScroll + singleContentWidth;
+            container.scrollLeft = adjustedScroll;
+            scrollPositionRef.current = adjustedScroll;
+            // Обновляем startScroll, чтобы анимация продолжалась от новой позиции
+            animState.startScroll = adjustedScroll;
+          } else {
+            // Применяем позицию к контейнеру
+            container.scrollLeft = newScroll;
+            scrollPositionRef.current = newScroll;
+          }
+          
+          if (progress < 1) {
+            requestAnimationFrame(animate);
+          } else {
+            // После завершения анимации финальная проверка границ
+            const finalScroll = container.scrollLeft;
+            if (finalScroll >= transitionPoint) {
+              container.scrollLeft = finalScroll - singleContentWidth;
+              scrollPositionRef.current = finalScroll - singleContentWidth;
+            } else if (finalScroll < 0) {
+              container.scrollLeft = finalScroll + singleContentWidth;
+              scrollPositionRef.current = finalScroll + singleContentWidth;
+            }
+          }
+        };
+        
+        requestAnimationFrame(animate);
+
+        // Возобновить автоскролл через 2 секунды после последнего движения
+        resumeTimeoutRef.current = window.setTimeout(() => {
+          setIsPaused(false);
+        }, 2000);
+      }
+    };
+
+    container.addEventListener('wheel', handleWheelNative, { passive: false });
+    
+    return () => {
+      container.removeEventListener('wheel', handleWheelNative);
+    };
+  }, []);
+
+  // Автоматический скролл с бесконечным циклом
+  useEffect(() => {
+    if (!containerRef.current || !scrollContentRef.current) return;
+    
+    // Инициализируем начальную позицию
+    const container = containerRef.current;
+    if (container.scrollLeft === 0) {
+      scrollPositionRef.current = 0;
+    }
+
+    const tick = (ts: number) => {
+      if (!lastTsRef.current) lastTsRef.current = ts;
+      const dt = Math.min((ts - lastTsRef.current) / 1000, 0.1);
+      lastTsRef.current = ts;
+
+      if (!isPaused && !isJumpingRef.current && containerRef.current && scrollContentRef.current) {
+        const container = containerRef.current;
+        const content = scrollContentRef.current;
+        const singleContentWidth = content.scrollWidth / 3; // ширина одной копии (теперь 3 копии)
+        const totalMaxScroll = content.scrollWidth - container.clientWidth;
+        const singleMaxScroll = singleContentWidth - container.clientWidth;
+        
+        if (singleMaxScroll > 0) {
+          const currentScroll = container.scrollLeft;
+          
+          // Просто продолжаем скроллить без ограничений
+          scrollPositionRef.current += speedPxPerSec * dt;
+          container.scrollLeft = scrollPositionRef.current;
+          
+          // Когда дошли до конца второй копии (начало третьей), 
+          // мгновенно (но незаметно) переключаемся на начало первой копии
+          // Визуально контент идентичен, поэтому переход незаметен
+          const transitionPoint = singleContentWidth * 2; // граница между второй и третьей копией
+          
+          if (container.scrollLeft >= transitionPoint) {
+            isJumpingRef.current = true;
+            
+            // Мгновенно переключаемся на эквивалентную позицию в первой копии
+            // Вычитаем одну ширину копии, чтобы остаться в визуально том же месте
+            const newPosition = container.scrollLeft - singleContentWidth;
+            container.scrollLeft = newPosition;
+            scrollPositionRef.current = newPosition;
+            
+            // Сразу продолжаем скролл без задержки
+            isJumpingRef.current = false;
+          }
+        }
+      }
+      
+      animationFrameRef.current = requestAnimationFrame(tick);
+    };
+
+    animationFrameRef.current = requestAnimationFrame(tick);
+    
+    return () => {
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+      }
+      animationFrameRef.current = null;
+      lastTsRef.current = null;
+      if (resumeTimeoutRef.current) {
+        window.clearTimeout(resumeTimeoutRef.current);
+        resumeTimeoutRef.current = null;
+      }
+    };
+  }, [isPaused, speedPxPerSec]);
+
+  const handleMouseEnter = () => {
+    setIsPaused(true);
+  };
+
+  const handleMouseLeave = () => {
+    setIsPaused(false);
+  };
+
+  return (
+    <CmsEditable sectionId="inspiration">
+    <section className={sectionShellClass(surface, "pt-20 pb-12 md:py-20")}>
+      {/* Декоративные желтые пятна */}
+      {surface === "brand" && (
+      <div className="absolute inset-0 pointer-events-none hidden lg:block z-0">
+        {/* Левое пятно - от центра поднимаемся вверх на 30px */}
+        <div 
+          className="absolute rounded-full blur-3xl"
+          style={{
+            width: '400px',
+            height: '400px',
+            left: '-150px',
+            top: 'calc(50% - 30px)',
+            transform: 'translateY(-50%)',
+            background: '#F9B84F',
+            opacity: 0.3,
+          }}
+        />
+        {/* Правое пятно - от центра опускаемся вниз на 30px */}
+        <div 
+          className="absolute rounded-full blur-3xl"
+          style={{
+            width: '400px',
+            height: '400px',
+            right: '-100px',
+            top: 'calc(50% + 30px)',
+            transform: 'translateY(-50%)',
+            background: '#F9B84F',
+            opacity: 0.3,
+          }}
+        />
+      </div>
+      )}
+      <div className="container relative z-10">
+        <div className="text-center mb-12">
+          <h2
+            className={cmsHeadingClass(
+              f.titleColor,
+              "heading-gradient text-4xl md:text-5xl lg:text-6xl font-extrabold mb-2 leading-tight pb-2 tracking-tight"
+            )}
+            style={cmsColorStyle(f.titleColor)}
+          >
+            {sectionTitle}
+          </h2>
+          <p
+            className={cn("text-lg", sectionLeadClass(surface))}
+            style={cmsColorStyle(f.subtitleColor)}
+          >
+            {sectionSubtitle}
+          </p>
+        </div>
+
+        <div 
+          ref={containerRef}
+          className="overflow-x-auto overflow-y-hidden scrollbar-hide"
+          onMouseEnter={handleMouseEnter}
+          onMouseLeave={handleMouseLeave}
+          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', scrollBehavior: 'auto' }}
+        >
+          <div ref={scrollContentRef} className="flex gap-8 pb-4" style={{ width: 'max-content' }}>
+            {duplicatedDestinations.map((destination, index) => (
+              <div 
+                key={index}
+                className="group cursor-pointer snap-start flex-shrink-0 w-[380px]"
+                onClick={() => handleCardClick(destination)}
+              >
+                <div
+                  className={cn(
+                    "relative overflow-hidden rounded-xl aspect-[4/3] mb-4",
+                    surface === "light" && "shadow-[0_8px_28px_rgba(16,10,111,0.1)] ring-1 ring-slate-200/80"
+                  )}
+                >
+                  <img 
+                    src={destination.image} 
+                    alt={destination.name}
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                </div>
+                <h3
+                  className={cn(
+                    "text-2xl font-semibold mb-1",
+                    surface === "light" ? "text-slate-900" : "text-white"
+                  )}
+                  style={cmsColorStyle(destination.titleColor)}
+                >
+                  {destination.name}
+                </h3>
+                <p
+                  className={cn(
+                    "text-base",
+                    surface === "light" ? "text-slate-600" : "text-white"
+                  )}
+                  style={cmsColorStyle(destination.descriptionColor)}
+                >
+                  {destination.description}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <style>{`
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+      `}</style>
+    </section>
+    </CmsEditable>
+  );
+};
+
+export default InspirationSection;
+=== src/types/pageContent.ts ===
+/** Page CMS content model (Home + Routes landings). */
+
+export type PageKey = "home" | "routes";
+
+export type PageSectionId =
+  | "hero"
+  | "features"
+  | "recommendedTrains"
+  | "routesSection"
+  | "events"
+  | "inspiration"
+  | "testimonials"
+  | "support"
+  | "blogInvite"
+  | "verified"
+  | "heroRoutes"
+  | "routesHero"
+  | "regionsDay"
+  | "process"
+  | "photographers";
+
+export type PageSectionMeta = {
+  visible: boolean;
+  fields: Record<string, unknown>;
+};
+
+export type PageContentDocument = {
+  version: number;
+  sectionOrder: string[];
+  sections: Record<string, PageSectionMeta>;
+};
+
+export type HeroFields = {
+  title: string;
+  titleColor?: string;
+  videoTrain: string;
+  videoFlight: string;
+  videoBus: string;
+};
+
+export type FeaturesItemFields = {
+  title: string;
+  description: string;
+  fullDescription: string;
+  bgColor: string;
+  iconBgColor: string;
+  titleColor: string;
+  descriptionColor: string;
+};
+
+export type FeaturesFields = {
+  title: string;
+  subtitle: string;
+  titleColor: string;
+  subtitleColor: string;
+  items: FeaturesItemFields[];
+};
+
+export type RecommendedTrainItemFields = {
+  from: string;
+  to: string;
+  image: string;
+  oldPrice: string;
+  newPrice: string;
+  discount: number | string;
+  tag: string;
+  description: string;
+  href?: string;
+};
+
+export type RecommendedTrainsFields = {
+  title: string;
+  subtitle: string;
+  titleColor: string;
+  subtitleColor: string;
+  items: RecommendedTrainItemFields[];
+};
+
+export type RoutesSectionRouteFields = {
+  from: string;
+  to: string;
+  minPrice: number | string;
+  isPopular: boolean;
+  duration: string;
+  borderColor?: string;
+  textColor?: string;
+  priceColor?: string;
+  /** Опциональная ссылка: если задана — карточка ведёт на неё, иначе на /train-search?... */
+  href?: string;
+};
+
+export type RoutesSectionFields = {
+  title: string;
+  subtitle: string;
+  titleColor: string;
+  subtitleColor: string;
+  routes: RoutesSectionRouteFields[];
+};
+
+export type EventsItemFields = {
+  city: string;
+  age: string;
+  price: string;
+  artist: string;
+  date: string;
+  venue: string;
+  color: string;
+  bgColor: string;
+  image: string;
+  href: string;
+  textColor: string;
+};
+
+export type EventsFields = {
+  title: string;
+  subtitle: string;
+  moreLabel: string;
+  moreHref: string;
+  titleColor: string;
+  subtitleColor: string;
+  items: EventsItemFields[];
+};
+
+export type InspirationItemFields = {
+  name: string;
+  description: string;
+  image: string;
+  href: string;
+  titleColor?: string;
+  descriptionColor?: string;
+};
+
+export type InspirationFields = {
+  title: string;
+  subtitle: string;
+  titleColor: string;
+  subtitleColor: string;
+  items: InspirationItemFields[];
+};
+
+export type TestimonialsItemFields = {
+  id: number | string;
+  name: string;
+  avatar: string;
+  photo: string;
+  text: string;
+  route: string;
+  date: string;
+  body: string;
+  gallery: string[];
+
+  /** Привязанный маршрут (опционально). Заполняется в админке. */
+  routeRefId?: string;
+  routeTitle?: string;
+  routeSubtitle?: string;
+  routeImage?: string;
+  routeUrl?: string;
+};
+
+export type TestimonialsFields = {
+  title: string;
+  subtitle: string;
+  titleColor: string;
+  subtitleColor: string;
+  items: TestimonialsItemFields[];
+};
+
+export type BlogInviteFields = {
+  badge: string;
+  title: string;
+  subtitle: string;              // ← ДОБАВИЛИ (для слайдера)
+  titleColor?: string;
+  subtitleColor?: string;         // ← ДОБАВИЛИ
+  textColor?: string;
+  paragraph1: string;
+  paragraph2: string;
+  ctaLabel: string;
+  ctaHref: string;
+  image?: string;
+  /** Массив id статей блога для слайдера (до 10). Если пусто — показать последние 6. */
+  articleIds: string[];          // ← ДОБАВИЛИ
+};
+
+export type SupportFields = {
+  title: string;
+  titleColor?: string;
+  subtitle: string;
+  subtitleColor?: string;
+  textColor?: string;
+  description1: string;
+  description2: string;
+  contactHeading: string;
+  chatCta: string;
+};
+
+export type VerifiedFields = {
+  badgeLeft: string;
+  badgeRight: string;
+  title: string;
+  titleColor?: string;
+  description: string;
+  descriptionColor?: string;
+  ctaLabel: string;
+  ctaHref: string;
+  polaroids: { caption: string; image: string }[];
+};
+
+export type RoutesHeroFields = {
+  titleLine1: string;
+  titleLine2: string;
+  titleColor?: string;
+  videoUrl: string;
+  advantages: { number: string; title: string; description: string; textColor?: string }[];
+};
+
+export type HeroRouteCardFields = {
+  id: string;
+  title: string;
+  titleColor?: string;
+  description: string;
+  image: string;
+  hoverImage: string;
+  href: string;
+  routePageId: string;
+  /** Layout stays in code defaults; optional overrides rarely used */
+  lgWidth?: number;
+  lgHeight?: number;
+  lgLeft?: number;
+  lgTop?: number;
+};
+
+export type HeroRoutesFields = {
+  mobileTitleAccent: string;
+  mobileTitleRest: string;
+  cards: HeroRouteCardFields[];
+};
+
+export type DayItemKind = "route" | "blog" | "custom";
+
+export type DayCarouselItem = {
+  id: string;
+  kind: DayItemKind;
+  name: string;
+  image: string;
+  rating: number;
+  href: string;
+  /** CMS route page UUID or blog post UUID when kind is route/blog */
+  refId: string;
+};
+
+export type RegionsDayFields = {
+  titlePrefix: string;
+  titleAccent: string;
+  accentColor?: string;
+  items: DayCarouselItem[];
+};
+
+export type ProcessFields = {
+  title: string;
+  titleColor: string;
+  paragraph: string;
+  paragraphColor: string;
+  ctaLabel: string;
+  ctaHref: string;
+  image: string;
+  bottomText: string;
+  bottomColor: string;
+};
+
+export type PhotographerItemFields = {
+  name: string;
+  handle: string;
+  avatar: string;
+  image: string;
+  href?: string;
+};
+
+export type PhotographersFields = {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  titleColor: string;
+  subtitleColor: string;
+  eyebrowColor: string;
+  items: PhotographerItemFields[];
+};
+
+export const PAGE_CMS_PALETTE = [
+  "#0B5FD9",     // brand blue deep
+  "#21252E",     // graphite
+  "#0A8FE8",     // brand blue bright
+  "#0A66E0",     // primary blue
+  "#60F2FF",     // cyan accent
+  "#FFFFFF",     // white
+  "#2A2F3A",     // dark card bg
+  "#94A3B8",     // muted foreground
+  "#0FB5F0",     // cyan light
+  "#60F2FF",     // cyan (duplicate for fallback)
+] as const;
